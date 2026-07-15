@@ -1,0 +1,19 @@
+Hypertension Clinical Treatment Guidelines (2026)
+
+Overview
+Hypertension is a major risk factor for cardiovascular disease. Treatment requires careful monitoring and medication adjustment based on patient demographics and comorbidities.
+
+Pharmacological Interventions
+
+ACE Inhibitors:
+
+Lisinopril: The recommended starting dosage for an adult with uncomplicated hypertension is 10mg once daily. For patients with renal impairment, start at 5mg once daily. Maximum dosage is 40mg daily.
+
+Ramipril: Starting dosage is 2.5mg once daily, titrating up to 10mg maximum.
+
+Calcium Channel Blockers:
+
+Amlodipine: Standard starting dosage is 5mg once daily. In elderly patients, start at 2.5mg once daily.
+
+Monitoring
+Blood pressure should be checked every 4 weeks after initiating or changing therapy until the target is reached.

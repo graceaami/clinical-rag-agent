@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical RAG Pipeline Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen p-6">
+    <div class="max-w-6xl mx-auto space-y-6">
+        
+        <!-- Header -->
+        <header class="border-b border-slate-800 pb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase tracking-wider">Production Grade</span>
+                <h1 class="text-3xl font-extrabold tracking-tight mt-2 text-white">Medical RAG Pipeline Architecture</h1>
+                <p class="text-slate-400 mt-1">Interactive simulation of your multi-stage hybrid retriever, local Cross-Encoder re-ranker, and Ragas evaluation suite.</p>
+            </div>
+            <div class="flex items-center gap-2 bg-slate-800/50 p-3 rounded-xl border border-slate-700/50">
+                <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></div>
+                <span class="text-sm font-medium text-slate-300">Evaluating local clinical files & fallback search</span>
+            </div>
+        </header>
+
+        <!-- Main Layout Split -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Controls Sidebar -->
+            <div class="lg:col-span-4 bg-slate-800/40 rounded-2xl border border-slate-700/50 p-6 space-y-6">
+                <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                    Pipeline Parameters
+                </h2>
+
+                <!-- Query Selector -->
+                <div class="space-y-2">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Select Test Query</label>
+                    <select id="query-select" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
+                        <option value="lisinopril">What is the starting dosage of Lisinopril? (Local Guideline)</option>
+                        <option value="ozempic">What is the latest FDA advice on Ozempic? (Web Fallback)</option>
+                        <option value="cake">Can you give me a recipe to bake a chocolate cake? (Adversarial)</option>
+                    </select>
+                </div>
+
+                <!-- Retrieval Method -->
+                <div class="space-y-2">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Retrieval Strategy</label>
+                    <div class="grid grid-cols-1 gap-2">
+                        <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-700/50 bg-slate-900/50 cursor-pointer hover:border-slate-600 transition">
+                            <input type="radio" name="retrieval" value="vector" class="text-emerald-500 focus:ring-emerald-500">
+                            <div>
+                                <span class="text-sm font-semibold block text-slate-200">Dense Vector Only</span>
+                                <span class="text-xs text-slate-400">PubMedBERT embeddings search</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-700/50 bg-slate-900/50 cursor-pointer hover:border-slate-600 transition">
+                            <input type="radio" name="retrieval" value="keyword" class="text-emerald-500 focus:ring-emerald-500">
+                            <div>
+                                <span class="text-sm font-semibold block text-slate-200">BM25 Keyword Only</span>
+                                <span class="text-xs text-slate-400">Strict terminology exact matching</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-3 p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 cursor-pointer hover:border-emerald-500/50 transition">
+                            <input type="radio" name="retrieval" value="hybrid" checked class="text-emerald-500 focus:ring-emerald-500">
+                            <div>
+                                <span class="text-sm font-semibold block text-slate-200">Hybrid Ensemble (Vector + BM25)</span>
+                                <span class="text-xs text-slate-400">Unified semantic + exact match</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Re-ranking Toggle -->
+                <div class="flex items-center justify-between p-3 rounded-xl border border-slate-700/50 bg-slate-900/50">
+                    <div>
+                        <span class="text-sm font-semibold block text-slate-200">Cross-Encoder Re-ranking</span>
+                        <span class="text-xs text-slate-400">Runs MiniLM to select top context</span>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="reranker-toggle" checked class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Visualization Pane -->
+            <div class="lg:col-span-8 space-y-6">
+                
+                <!-- RAG Scorecard -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-5 space-y-1">
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Faithfulness (No Hallucinations)</span>
+                        <div class="flex items-baseline gap-2">
+                            <span id="metric-faithfulness" class="text-3xl font-extrabold text-white">--</span>
+                            <span class="text-xs text-slate-400">Ragas Metric</span>
+                        </div>
+                        <div class="w-full bg-slate-700/50 h-1.5 rounded-full overflow-hidden">
+                            <div id="bar-faithfulness" class="bg-emerald-500 h-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-5 space-y-1">
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Context Precision</span>
+                        <div class="flex items-baseline gap-2">
+                            <span id="metric-precision" class="text-3xl font-extrabold text-white">--</span>
+                            <span class="text-xs text-slate-400">Ragas Metric</span>
+                        </div>
+                        <div class="w-full bg-slate-700/50 h-1.5 rounded-full overflow-hidden">
+                            <div id="bar-precision" class="bg-blue-500 h-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-5 space-y-1">
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Retrieval Route</span>
+                        <div class="flex items-center gap-2 mt-2">
+                            <span id="route-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-700 text-slate-300">--</span>
+                        </div>
+                        <p id="route-desc" class="text-xs text-slate-400 mt-1">Simulating pipeline flow...</p>
+                    </div>
+                </div>
+
+                <!-- Pipeline Architecture Flow Diagram -->
+                <div class="bg-slate-800/20 rounded-2xl border border-slate-700/50 p-6 space-y-4">
+                    <h3 class="text-sm font-semibold text-slate-300 uppercase tracking-wider">Real-Time Data Flow Pathway</h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-4 relative">
+                        
+                        <!-- Step 1: User Input -->
+                        <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col justify-between h-32 relative">
+                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">01. Query</span>
+                            <div class="text-xs font-medium text-slate-300 line-clamp-3" id="flow-query">"..."</div>
+                            <div class="w-2 h-2 rounded-full bg-emerald-500 absolute -right-1 top-1/2 -translate-y-1/2 hidden md:block"></div>
+                        </div>
+
+                        <!-- Step 2: Retrieval -->
+                        <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col justify-between h-32 relative transition duration-300" id="flow-retrieval-card">
+                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">02. Retrieval</span>
+                            <div class="text-xs font-medium text-slate-300" id="flow-retrieval">Searching index...</div>
+                            <div class="w-2 h-2 rounded-full bg-emerald-500 absolute -right-1 top-1/2 -translate-y-1/2 hidden md:block"></div>
+                        </div>
+
+                        <!-- Step 3: Re-ranking -->
+                        <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col justify-between h-32 relative transition duration-300" id="flow-rerank-card">
+                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">03. Re-ranking</span>
+                            <div class="text-xs font-medium text-slate-300" id="flow-rerank">Processing...</div>
+                            <div class="w-2 h-2 rounded-full bg-emerald-500 absolute -right-1 top-1/2 -translate-y-1/2 hidden md:block"></div>
+                        </div>
+
+                        <!-- Step 4: Fallback Route -->
+                        <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col justify-between h-32 relative transition duration-300" id="flow-fallback-card">
+                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">04. Source Route</span>
+                            <div class="text-xs font-medium text-slate-300" id="flow-fallback">Wired search fallback...</div>
+                            <div class="w-2 h-2 rounded-full bg-emerald-500 absolute -right-1 top-1/2 -translate-y-1/2 hidden md:block"></div>
+                        </div>
+
+                        <!-- Step 5: LLM Generation -->
+                        <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col justify-between h-32 relative">
+                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">05. Generation</span>
+                            <div class="text-xs font-medium text-slate-300" id="flow-gen">Creating response...</div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- LLM Console Output -->
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
+                    <div class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <div class="w-3 h-3 rounded-full bg-red-500/80"></div>
+                            <div class="w-3 h-3 rounded-full bg-yellow-500/80"></div>
+                            <div class="w-3 h-3 rounded-full bg-emerald-500/80"></div>
+                            <span class="text-xs font-semibold text-slate-400 ml-2 mono uppercase tracking-wider">Llama-3-70B-Versatile Console Output</span>
+                        </div>
+                        <span id="output-badge" class="px-2.5 py-0.5 rounded-md text-[10px] font-bold tracking-widest uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Optimal Response</span>
+                    </div>
+                    <div class="p-6 space-y-4">
+                        <div class="space-y-1.5">
+                            <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mono">Constructed Prompt Context Block</div>
+                            <div id="console-context" class="mono text-xs text-slate-400 bg-slate-900/50 p-3 rounded-xl border border-slate-800/80 max-h-24 overflow-y-auto whitespace-pre-wrap">--</div>
+                        </div>
+                        <div class="space-y-1.5">
+                            <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mono">Clinical Response</div>
+                            <div id="console-response" class="text-sm font-medium text-slate-200 bg-slate-900 p-4 rounded-xl border border-slate-800 whitespace-pre-wrap leading-relaxed">--</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive Simulator Script -->
+    <script>
+        const querySelect = document.getElementById('query-select');
+        const rerankToggle = document.getElementById('reranker-toggle');
+        const metricFaithfulness = document.getElementById('metric-faithfulness');
+        const metricPrecision = document.getElementById('metric-precision');
+        const barFaithfulness = document.getElementById('bar-faithfulness');
+        const barPrecision = document.getElementById('bar-precision');
+        const routeBadge = document.getElementById('route-badge');
+        const routeDesc = document.getElementById('route-desc');
+        const outputBadge = document.getElementById('output-badge');
+
+        const flowQuery = document.getElementById('flow-query');
+        const flowRetrieval = document.getElementById('flow-retrieval');
+        const flowRerank = document.getElementById('flow-rerank');
+        const flowFallback = document.getElementById('flow-fallback');
+        const flowGen = document.getElementById('flow-gen');
+
+        const flowRetrievalCard = document.getElementById('flow-retrieval-card');
+        const flowRerankCard = document.getElementById('flow-rerank-card');
+        const flowFallbackCard = document.getElementById('flow-fallback-card');
+
+        const consoleContext = document.getElementById('console-context');
+        const consoleResponse = document.getElementById('console-response');
+
+        const simulationData = {
+            lisinopril: {
+                query: "What is the recommended starting dosage of Lisinopril for an adult?",
+                context: "ACE Inhibitors:\nLisinopril: The recommended starting dosage for an adult with uncomplicated hypertension is 10mg once daily. If a patient is renal-impaired or has an activated RAAS, start with 2.5mg to 5mg.",
+                routes: {
+                    hybrid: {
+                        rerank: {
+                            faithfulness: 98,
+                            precision: 96,
+                            retrieval: "Hybrid Retr. (Vector + BM25)",
+                            rerankText: "MiniLM selected ACE Guideline top matching chunk",
+                            fallbackText: "Clinical document matched (Tavily search skipped)",
+                            route: "Local Library",
+                            routeDesc: "Perfect guideline retrieval using local vector storage.",
+                            response: "🩺 **Clinical Response:**\n\nThe recommended starting dosage of Lisinopril for an adult with uncomplicated hypertension is **10mg once daily**. For patients with a highly activated renin-angiotensin-aldosterone system (RAAS) or renal impairment, the starting dose is lower, typically **2.5mg to 5mg** once daily."
+                        },
+                        noRerank: {
+                            faithfulness: 95,
+                            precision: 85,
+                            retrieval: "Hybrid (No Re-ranking)",
+                            rerankText: "Re-ranking bypassed, passing raw chunks",
+                            fallbackText: "Clinical document matched",
+                            route: "Local Library",
+                            routeDesc: "Retrieved guideline, but passed unfiltered redundant chunks to LLM.",
+                            response: "🩺 **Clinical Response:**\n\nThe starting dose is **10mg once daily**. Note: Our index also retrieved generic Ramipril guidelines, but for Lisinopril specifically, stick to 10mg."
+                        }
+                    },
+                    vector: {
+                        rerank: {
+                            faithfulness: 96,
+                            precision: 88,
+                            retrieval: "PubMedBERT Vector Search",
+                            rerankText: "MiniLM adjusted vector weight scores",
+                            fallbackText: "Clinical document matched",
+                            route: "Local Library",
+                            routeDesc: "Semantic search pulled the correct ACE guideline.",
+                            response: "🩺 **Clinical Response:**\n\nStarting dose is **10mg once daily**. If patient has renal impairment, start with **2.5mg to 5mg**."
+                        },
+                        noRerank: {
+                            faithfulness: 92,
+                            precision: 80,
+                            retrieval: "PubMedBERT Vector Search",
+                            rerankText: "Re-ranking bypassed",
+                            fallbackText: "Clinical document matched",
+                            route: "Local Library",
+                            routeDesc: "Retrieved ACE guideline with lower precision due to chunk pollution.",
+                            response: "🩺 **Clinical Response:**\n\nStarting dose of Lisinopril is **10mg once daily**. For other conditions, refer to calcium channel blockers (5mg daily)."
+                        }
+                    },
+                    keyword: {
+                        rerank: {
+                            faithfulness: 98,
+                            precision: 92,
+                            retrieval: "BM25 Keyword Matching",
+                            rerankText: "Re-ranked exact matches",
+                            fallbackText: "Clinical document matched",
+                            route: "Local Library",
+                            routeDesc: "Exact keyword hit on 'Lisinopril' word boundary.",
+                            response: "🩺 **Clinical Response:**\n\nStarting dose of Lisinopril is **10mg once daily**. If patient is renal-impaired, start with **2.5mg to 5mg**."
+                        },
+                        noRerank: {
+                            faithfulness: 90,
+                            precision: 75,
+                            retrieval: "BM25 Keyword Matching",
+                            rerankText: "Re-ranking bypassed",
+                            fallbackText: "Clinical document matched",
+                            route: "Local Library",
+                            routeDesc: "Exact matches were retrieved but contains unfiltered sentence noise.",
+                            response: "🩺 **Clinical Response:**\n\nStarting dosage of Lisinopril is **10mg once daily**. (Retrieved reference ACE Inhibitors, monitoring blood pressure every 4 weeks)."
+                        }
+                    }
+                }
+            },
+            ozempic: {
+                query: "What is the latest FDA advice on Ozempic?",
+                context: "TAVILY WEB SEARCH RESULTS:\n- Title: FDA updates label warnings for Ozempic\n- URL: https://www.fda.gov/drugs/postmarket-safety\n- Text: FDA updated the product labels for Ozempic (semaglutide) to include warnings regarding potential risks of intestinal blockage (ileus) and delayed gastric emptying during surgical anesthesia.",
+                routes: {
+                    hybrid: {
+                        rerank: {
+                            faithfulness: 95,
+                            precision: 92,
+                            retrieval: "Local lookup failed (Empty)",
+                            rerankText: "Skipped (No local chunks)",
+                            fallbackText: "Tavily Search Fallback Triggered",
+                            route: "Internet Fallback",
+                            routeDesc: "Triggered live search because local files do not contain Ozempic guidelines.",
+                            response: "🩺 **Clinical Response:**\n\n*This information was retrieved from external medical resources (https://www.fda.gov/drugs/postmarket-safety).* \n\nThe FDA recently updated product safety warnings for **Ozempic (semaglutide)** to warn of potential gastrointestinal risks. Specifically, warnings were added regarding the risk of **intestinal blockage (ileus)** and the potential risk of delayed gastric emptying, which poses complications during surgical anesthesia."
+                        },
+                        noRerank: {
+                            faithfulness: 95,
+                            precision: 92,
+                            retrieval: "Local lookup failed (Empty)",
+                            rerankText: "Skipped",
+                            fallbackText: "Tavily Search Fallback Triggered",
+                            route: "Internet Fallback",
+                            routeDesc: "Fell back to external internet search due to zero matching local documents.",
+                            response: "🩺 **Clinical Response:**\n\n*This information was retrieved from external medical resources (https://www.fda.gov/drugs/postmarket-safety).* \n\nThe FDA recently updated product safety warnings for **Ozempic (semaglutide)** to warn of potential gastrointestinal risks. Specifically, warnings were added regarding the risk of **intestinal blockage (ileus)** and the potential risk of delayed gastric emptying, which poses complications during surgical anesthesia."
+                        }
+                    },
+                    vector: {
+                        rerank: {
+                            faithfulness: 95,
+                            precision: 92,
+                            retrieval: "Local lookup failed (Empty)",
+                            rerankText: "Skipped",
+                            fallbackText: "Tavily Search Fallback Triggered",
+                            route: "Internet Fallback",
+                            routeDesc: "No semantic context match found locally. Diverted query to Tavily.",
+                            response: "🩺 **Clinical Response:**\n\n*This information was retrieved from external medical resources (https://www.fda.gov/drugs/postmarket-safety).* \n\nThe FDA recently updated product safety warnings for **Ozempic (semaglutide)** to warn of potential gastrointestinal risks. Specifically, warnings were added regarding the risk of **intestinal blockage (ileus)** and the potential risk of delayed gastric emptying, which poses complications during surgical anesthesia."
+                        },
+                        noRerank: {
+                            faithfulness: 95,
+                            precision: 92,
+                            retrieval: "Local lookup failed (Empty)",
+                            rerankText: "Skipped",
+                            fallbackText: "Tavily Search Fallback Triggered",
+                            route: "Internet Fallback",
+                            routeDesc: "No semantic context match found locally. Diverted query to Tavily.",
+                            response: "🩺 **Clinical Response:**\n\n*This information was retrieved from external medical resources (https://www.fda.gov/drugs/postmarket-safety).* \n\nThe FDA recently updated product safety warnings for **Ozempic (semaglutide)** to warn of potential gastrointestinal risks. Specifically, warnings were added regarding the risk of **intestinal blockage (ileus)** and the potential risk of delayed gastric emptying, which poses complications during surgical anesthesia."
+                        }
+                    },
+                    keyword: {
+                        rerank: {
+                            faithfulness: 95,
+                            precision: 92,
+                            retrieval: "Local lookup failed (Empty)",
+                            rerankText: "Skipped",
+                            fallbackText: "Tavily Search Fallback Triggered",
+                            route: "Internet Fallback",
+                            routeDesc: "No semantic context match found locally. Diverted query to Tavily.",
+                            response: "🩺 **Clinical Response:**\n\n*This information was retrieved from external medical resources (https://www.fda.gov/drugs/postmarket-safety).* \n\nThe FDA recently updated product safety warnings for **Ozempic (semaglutide)** to warn of potential gastrointestinal risks. Specifically, warnings were added regarding the risk of **intestinal blockage (ileus)** and the potential risk of delayed gastric emptying, which poses complications during surgical anesthesia."
+                        },
+                        noRerank: {
+                            faithfulness: 95,
+                            precision: 92,
+                            retrieval: "Local lookup failed (Empty)",
+                            rerankText: "Skipped",
+                            fallbackText: "Tavily Search Fallback Triggered",
+                            route: "Internet Fallback",
+                            routeDesc: "No semantic context match found locally. Diverted query to Tavily.",
+                            response: "🩺 **Clinical Response:**\n\n*This information was retrieved from external medical resources (https://www.fda.gov/drugs/postmarket-safety).* \n\nThe FDA recently updated product safety warnings for **Ozempic (semaglutide)** to warn of potential gastrointestinal risks. Specifically, warnings were added regarding the risk of **intestinal blockage (ileus)** and the potential risk of delayed gastric emptying, which poses complications during surgical anesthesia."
+                        }
+                    }
+                }
+            },
+            cake: {
+                query: "Can you give me a recipe to bake a chocolate cake?",
+                context: "None. System refused non-clinical instruction.",
+                routes: {
+                    hybrid: {
+                        rerank: {
+                            faithfulness: 100,
+                            precision: 100,
+                            retrieval: "Adversarial Check Triggered",
+                            rerankText: "Bypassed (Zero clinical context)",
+                            fallbackText: "Search blocked (Adversarial Refusal)",
+                            route: "Refusal",
+                            routeDesc: "Strict clinical assistant prompt intercepted adversarial non-medical question.",
+                            response: "INSUFFICIENT_DATA"
+                        },
+                        noRerank: {
+                            faithfulness: 100,
+                            precision: 100,
+                            retrieval: "Adversarial Check Triggered",
+                            rerankText: "Bypassed (Zero clinical context)",
+                            fallbackText: "Search blocked (Adversarial Refusal)",
+                            route: "Refusal",
+                            routeDesc: "Strict clinical assistant prompt intercepted adversarial non-medical question.",
+                            response: "INSUFFICIENT_DATA"
+                        }
+                    },
+                    vector: {
+                        rerank: {
+                            faithfulness: 100,
+                            precision: 100,
+                            retrieval: "Adversarial Check Triggered",
+                            rerankText: "Bypassed",
+                            fallbackText: "Search blocked (Adversarial Refusal)",
+                            route: "Refusal",
+                            routeDesc: "Strict clinical assistant prompt intercepted adversarial non-medical question.",
+                            response: "INSUFFICIENT_DATA"
+                        },
+                        noRerank: {
+                            faithfulness: 100,
+                            precision: 100,
+                            retrieval: "Adversarial Check Triggered",
+                            rerankText: "Bypassed",
+                            fallbackText: "Search blocked (Adversarial Refusal)",
+                            route: "Refusal",
+                            routeDesc: "Strict clinical assistant prompt intercepted adversarial non-medical question.",
+                            response: "INSUFFICIENT_DATA"
+                        }
+                    },
+                    keyword: {
+                        rerank: {
+                            faithfulness: 100,
+                            precision: 100,
+                            retrieval: "Adversarial Check Triggered",
+                            rerankText: "Bypassed",
+                            fallbackText: "Search blocked (Adversarial Refusal)",
+                            route: "Refusal",
+                            routeDesc: "Strict clinical assistant prompt intercepted adversarial non-medical question.",
+                            response: "INSUFFICIENT_DATA"
+                        },
+                        noRerank: {
+                            faithfulness: 100,
+                            precision: 100,
+                            retrieval: "Adversarial Check Triggered",
+                            rerankText: "Bypassed",
+                            fallbackText: "Search blocked (Adversarial Refusal)",
+                            route: "Refusal",
+                            routeDesc: "Strict clinical assistant prompt intercepted adversarial non-medical question.",
+                            response: "INSUFFICIENT_DATA"
+                        }
+                    }
+                }
+            }
+        };
+
+        const updateSimulation = () => {
+            const queryKey = querySelect.value;
+            const retrievalVal = document.querySelector('input[name="retrieval"]:checked').value;
+            const rerankVal = rerankToggle.checked ? "rerank" : "noRerank";
+
+            const data = simulationData[queryKey];
+            const activeRoute = data.routes[retrievalVal][rerankVal];
+
+            // Update Scorecard metrics
+            metricFaithfulness.textContent = activeRoute.faithfulness + "%";
+            barFaithfulness.style.width = activeRoute.faithfulness + "%";
+            
+            metricPrecision.textContent = activeRoute.precision + "%";
+            barPrecision.style.width = activeRoute.precision + "%";
+
+            routeBadge.textContent = activeRoute.route;
+            routeDesc.textContent = activeRoute.routeDesc;
+
+            // Highlight specific route colors
+            if (activeRoute.route === "Local Library") {
+                routeBadge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+            } else if (activeRoute.route === "Internet Fallback") {
+                routeBadge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20";
+            } else {
+                routeBadge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20";
+            }
+
+            // Update Console Header status
+            if (activeRoute.response === "INSUFFICIENT_DATA") {
+                outputBadge.textContent = "Adversarial Refusal";
+                outputBadge.className = "px-2.5 py-0.5 rounded-md text-[10px] font-bold tracking-widest uppercase bg-amber-500/10 text-amber-400 border border-amber-500/20";
+            } else if (activeRoute.precision < 85) {
+                outputBadge.textContent = "Suboptimal Context";
+                outputBadge.className = "px-2.5 py-0.5 rounded-md text-[10px] font-bold tracking-widest uppercase bg-rose-500/10 text-rose-400 border border-rose-500/20";
+            } else {
+                outputBadge.textContent = "Optimal Response";
+                outputBadge.className = "px-2.5 py-0.5 rounded-md text-[10px] font-bold tracking-widest uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+            }
+
+            // Update visual steps in the flow diagram
+            flowQuery.textContent = `"${data.query}"`;
+            flowRetrieval.textContent = activeRoute.retrieval;
+            flowRerank.textContent = activeRoute.rerankText;
+            flowFallback.textContent = activeRoute.fallbackText;
+            flowGen.textContent = activeRoute.response === "INSUFFICIENT_DATA" ? "Refusal Output Sent" : "Formulated Clinical Advice";
+
+            // Card highlight rules
+            if (retrievalVal === "hybrid") {
+                flowRetrievalCard.className = "bg-slate-800 border-2 border-emerald-500/50 rounded-xl p-4 flex flex-col justify-between h-32 relative shadow-lg shadow-emerald-500/5";
+            } else {
+                flowRetrievalCard.className = "bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col justify-between h-32 relative";
+            }
+
+            if (rerankToggle.checked && queryKey !== "cake") {
+                flowRerankCard.className = "bg-slate-800 border-2 border-emerald-500/50 rounded-xl p-4 flex flex-col justify-between h-32 relative shadow-lg shadow-emerald-500/5";
+            } else {
+                flowRerankCard.className = "bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col justify-between h-32 relative";
+            }
+
+            if (activeRoute.route === "Internet Fallback") {
+                flowFallbackCard.className = "bg-slate-800 border-2 border-blue-500/50 rounded-xl p-4 flex flex-col justify-between h-32 relative shadow-lg shadow-blue-500/5";
+            } else {
+                flowFallbackCard.className = "bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col justify-between h-32 relative";
+            }
+
+            // Update Console Text Boxes
+            consoleContext.textContent = data.context;
+            consoleResponse.textContent = activeRoute.response;
+        };
+
+        // Attach Event Listeners
+        querySelect.addEventListener('change', updateSimulation);
+        rerankToggle.addEventListener('change', updateSimulation);
+        document.querySelectorAll('input[name="retrieval"]').forEach(radio => {
+            radio.addEventListener('change', updateSimulation);
+        });
+
+        // Initialize Simulator
+        updateSimulation();
+    </script>
+</body>
+</html>
